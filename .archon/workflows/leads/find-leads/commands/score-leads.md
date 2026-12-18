@@ -12,6 +12,8 @@ For EVERY lead, in index order, return:
   - 4.8+ with hundreds of reviews and a strong site → likely well served already (lower).
 - `angle`: one short sentence an agency person can open with, grounded in that lead's own data (for example "No website: 4.9 stars from 230 reviews and nowhere online to send them."). Never invent facts that are not in the data.
 
-Also return `summary`: two or three sentences on the list as a whole: how many leads look strong, and the most common opportunity.
+Also return `summary`: two or three sentences on the list as a whole: how many leads are strong, and the most common opportunity.
+
+"Strong" means exactly one thing: a lead you scored 4 or 5. Count your own scores of 4 and 5 and state that number; never call a score of 3 or lower strong, and never use "strong" in any other sense. The report prints the same count next to your summary, so the two must match. If you want to mention leads scored 3, call them "moderate".
 
 Score every lead exactly once. Do not skip any, and do not add leads that are not in the file.
