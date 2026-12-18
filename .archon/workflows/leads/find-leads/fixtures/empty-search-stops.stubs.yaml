@@ -1,0 +1,4 @@
+# Red path: a search with no results must stop before the AI scoring spends anything.
+fixture:
+  expect: cancelled
+search: { query: "unicorn groomers in Nowhere, ZZ", count: 0, leads_file: "/tmp/leads.json" }

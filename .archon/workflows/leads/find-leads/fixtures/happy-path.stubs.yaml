@@ -1,0 +1,11 @@
+# Search finds leads, emails are looked up, every lead is scored, the CSV is written.
+fixture:
+  expect: completed
+search: { query: "dentists in Austin, TX", count: 2, leads_file: "/tmp/leads.json" }
+enrich: { leads_file: "/tmp/leads.json", with_email: 1, sites_checked: 2, sites_blocked_by_robots: 0 }
+score:
+  scores:
+    - { index: 0, score: 4, angle: "No website: 4.9 stars and nowhere online to send them." }
+    - { index: 1, score: 2, angle: "Strong site and reviews: light SEO audit only." }
+  summary: "One strong lead."
+export: { csv: "leads-out/dentists-in-austin-tx.csv", summary_file: "leads-out/dentists-in-austin-tx.md", rows: 2, with_email: 1, top_leads: 1 }

@@ -1,0 +1,89 @@
+name: find-leads
+description: |
+  Turn "<business type> in <city>" into a scored, pitch-ready lead list for a small agency.
+  Searches the official Google Places API, finds public contact emails on each business's
+  own website (robots.txt respected, rate limited), has an AI score each lead and suggest a
+  pitch angle, then writes leads.csv and summary.md.
+  Run: archon workflow run find-leads --no-worktree "dentists in Austin, TX"
+  Needs GOOGLE_PLACES_API_KEY in the environment or in the checkout's .env.
+mutates_checkout: false
+returns: export
+
+nodes:
+  # Facts: who is out there. Deterministic, no AI.
+  - id: search
+    script: search-places
+    runtime: bun
+    timeout: 30000
+    output_format:
+      type: object
+      properties:
+        query: { type: string }
+        count: { type: integer }
+        leads_file: { type: string }
+      required: [query, count, leads_file]
+
+  # Gate: nothing found, nothing to score. Stop instead of spending tokens.
+  - id: stop-if-empty
+    depends_on: [search]
+    when: "$search.output.count == 0"
+    cancel: "Google Places returned no businesses for this query. Try a broader business type or a bigger city."
+
+  # Facts: public contact emails from each business's own website.
+  - id: enrich
+    depends_on: [search]
+    when: "$search.output.count > 0"
+    script: find-emails
+    runtime: bun
+    timeout: 180000
+    with:
+      leads_file: "$search.output.leads_file"
+    output_format:
+      type: object
+      properties:
+        leads_file: { type: string }
+        with_email: { type: integer }
+        sites_checked: { type: integer }
+        sites_blocked_by_robots: { type: integer }
+      required: [leads_file, with_email, sites_checked, sites_blocked_by_robots]
+
+  # Judgment: which leads are worth an agency's time, and what to pitch. The only AI step.
+  - id: score
+    depends_on: [enrich]
+    command: score-leads
+    model: medium
+    allowed_tools: [Read]
+    output_format:
+      type: object
+      properties:
+        scores:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              score: { type: integer, minimum: 1, maximum: 5 }
+              angle: { type: string }
+            required: [index, score, angle]
+        summary: { type: string }
+      required: [scores, summary]
+
+  # Act + verify: write the CSV and refuse to finish if a row is missing or malformed.
+  - id: export
+    depends_on: [score]
+    script: export-csv
+    runtime: bun
+    with:
+      leads_file: "$enrich.output.leads_file"
+      scores: "$score.output.scores"
+      summary: "$score.output.summary"
+      query: "$search.output.query"
+    output_format:
+      type: object
+      properties:
+        csv: { type: string }
+        summary_file: { type: string }
+        rows: { type: integer }
+        with_email: { type: integer }
+        top_leads: { type: integer }
+      required: [csv, summary_file, rows, with_email, top_leads]
